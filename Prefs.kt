@@ -1,0 +1,30 @@
+package com.albertorom.nothingisland
+
+import android.content.Context
+import android.content.SharedPreferences
+
+object Prefs {
+    const val ENABLED = "enabled"
+    const val SHOW_MEDIA = "show_media"
+    const val SHOW_NOTIFS = "show_notifs"
+    const val SHOW_CHARGING = "show_charging"
+    const val SHOW_CALLS = "show_calls"
+    const val OFFSET_X = "offset_x"
+    const val OFFSET_Y = "offset_y"
+    const val HEIGHT = "height"
+
+    const val DEFAULT_HEIGHT = 34
+
+    fun get(ctx: Context): SharedPreferences =
+        ctx.getSharedPreferences("island", Context.MODE_PRIVATE)
+}
+
+/** Colores al estilo Nothing: negro, blanco, gris y el rojo de la marca. */
+object Palette {
+    val RED = 0xFFD71921.toInt()
+    val WHITE = 0xFFFFFFFF.toInt()
+    val BLACK = 0xFF000000.toInt()
+    val GRAY = 0xFF9A9A9A.toInt()
+    val DARK = 0xFF1C1C1C.toInt()
+    val DIM = 0xFF333333.toInt()
+}
