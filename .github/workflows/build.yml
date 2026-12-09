@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,8 +24,21 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk island.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: nothing-island-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: island.apk
+
+      # Publica el APK en la release "latest": enlace fijo para descargarlo en el móvil.
+      - name: Publicar en la release "latest"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f latest
+          git push -f origin latest
+          gh release view latest >/dev/null 2>&1 || \
+            gh release create latest --title "Island (último build)" --notes "APK del último commit en main." --prerelease
+          gh release upload latest island.apk --clobber
