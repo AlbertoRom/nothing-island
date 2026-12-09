@@ -13,10 +13,13 @@ object Prefs {
     const val OFFSET_Y = "offset_y"
     const val HEIGHT = "height"
     const val WIDTH = "width"
+    const val EXPANDED_WIDTH = "expanded_width"
     const val HIDE_HEADS_UP = "hide_heads_up"
 
     const val DEFAULT_HEIGHT = 34
     const val DEFAULT_WIDTH = 150
+    /** Porcentaje del ancho de pantalla para la isla desplegada y las notificaciones. */
+    const val DEFAULT_EXPANDED_WIDTH = 100
 
     fun get(ctx: Context): SharedPreferences =
         ctx.getSharedPreferences("island", Context.MODE_PRIVATE)

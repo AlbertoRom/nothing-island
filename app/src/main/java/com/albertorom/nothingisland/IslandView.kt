@@ -51,6 +51,7 @@ class IslandView(context: Context, private val controller: IslandController) : V
     private var baseH = dp(34f)
     private var camera = dp(12f)
     private var compactWidth = dp(150f)
+    private var expandedFrac = 1f
 
     private var content: Live? = null
     var expanded = false
@@ -113,9 +114,10 @@ class IslandView(context: Context, private val controller: IslandController) : V
 
     // ---------------------------------------------------------------- estado
 
-    fun configure(screenW: Float, baseH: Float, camera: Float, compactWidth: Float) {
+    fun configure(screenW: Float, baseH: Float, camera: Float, compactWidth: Float, expandedFrac: Float) {
         this.screenW = screenW
         this.compactWidth = compactWidth
+        this.expandedFrac = expandedFrac
         this.baseH = baseH
         this.camera = camera
         sizeAnim?.cancel()
@@ -168,8 +170,10 @@ class IslandView(context: Context, private val controller: IslandController) : V
     private fun liveExpandedHeight(c: ChronoLive) = baseH + if (c.actions.isNotEmpty()) dp(118f) else dp(70f)
 
     private fun target(): Pair<Float, Float> {
-        val full = screenW - dp(20f)
-        val compactW = min(full, max(compactWidth, camera + dp(70f)))
+        val maxW = screenW - dp(20f)
+        val compactW = min(maxW, max(compactWidth, camera + dp(70f)))
+        // Desplegada y notificaciones: un % del ancho, nunca más estrecha que la compacta ni que 220 dp.
+        val full = (maxW * expandedFrac).coerceIn(min(maxW, max(compactW, dp(220f))), maxW)
         return when (val c = content) {
             null -> baseH to baseH
             is NotifLive -> full to baseH + dp(70f)

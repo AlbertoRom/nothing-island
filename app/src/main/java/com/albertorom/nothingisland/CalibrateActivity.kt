@@ -62,6 +62,12 @@ class CalibrateActivity : Activity() {
         root.addView(slider("Vertical", Prefs.OFFSET_Y, -30, 30, 0))
         root.addView(slider("Anchura", Prefs.WIDTH, 100, 240, Prefs.DEFAULT_WIDTH))
         root.addView(slider("Altura", Prefs.HEIGHT, 24, 48, Prefs.DEFAULT_HEIGHT))
+        root.addView(
+            slider(
+                "Ancho desplegada y notificaciones", Prefs.EXPANDED_WIDTH, 50, 100,
+                Prefs.DEFAULT_EXPANDED_WIDTH, unit = "%", expandedPreview = true
+            )
+        )
 
         val buttons = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -127,6 +133,7 @@ class CalibrateActivity : Activity() {
             .remove(Prefs.OFFSET_Y)
             .remove(Prefs.WIDTH)
             .remove(Prefs.HEIGHT)
+            .remove(Prefs.EXPANDED_WIDTH)
             .apply()
         recreate()
     }
@@ -155,7 +162,10 @@ class CalibrateActivity : Activity() {
         setOnClickListener { onClick() }
     }
 
-    private fun slider(label: String, key: String, lo: Int, hi: Int, def: Int): LinearLayout {
+    private fun slider(
+        label: String, key: String, lo: Int, hi: Int, def: Int,
+        unit: String = "dp", expandedPreview: Boolean = false,
+    ): LinearLayout {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(12), 0, dp(4))
@@ -163,7 +173,7 @@ class CalibrateActivity : Activity() {
         val title = text("", 15f, Color.BLACK, Typeface.DEFAULT)
         fun show(v: Int) {
             val sign = if (lo < 0 && v > 0) "+" else ""
-            title.text = "$label   $sign$v dp"
+            title.text = "$label   $sign$v $unit"
         }
         val start = prefs.getInt(key, def).coerceIn(lo, hi)
         show(start)
@@ -177,7 +187,15 @@ class CalibrateActivity : Activity() {
                 override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
                     val v = p + lo
                     show(v)
-                    if (fromUser) prefs.edit().putInt(key, v).apply()
+                    if (fromUser) {
+                        prefs.edit().putInt(key, v).apply()
+                        // Al tocar el ancho desplegado, enseña la isla desplegada.
+                        if (expandedPreview && !showExpanded) {
+                            showExpanded = true
+                            modeButton.text = "Ver compacta"
+                            updatePreview()
+                        }
+                    }
                 }
 
                 override fun onStartTrackingTouch(s: SeekBar?) = Unit
