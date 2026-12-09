@@ -12,8 +12,10 @@ object Prefs {
     const val OFFSET_X = "offset_x"
     const val OFFSET_Y = "offset_y"
     const val HEIGHT = "height"
+    const val WIDTH = "width"
 
     const val DEFAULT_HEIGHT = 34
+    const val DEFAULT_WIDTH = 150
 
     fun get(ctx: Context): SharedPreferences =
         ctx.getSharedPreferences("island", Context.MODE_PRIVATE)

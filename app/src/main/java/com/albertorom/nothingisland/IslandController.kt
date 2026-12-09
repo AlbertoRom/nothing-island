@@ -67,7 +67,7 @@ class IslandController(private val ctx: Context) : SharedPreferences.OnSharedPre
 
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
         when (key) {
-            Prefs.OFFSET_X, Prefs.OFFSET_Y, Prefs.HEIGHT -> reposition()
+            Prefs.OFFSET_X, Prefs.OFFSET_Y, Prefs.HEIGHT, Prefs.WIDTH -> reposition()
             Prefs.ENABLED -> IslandHub.refresh()
         }
     }
@@ -94,7 +94,8 @@ class IslandController(private val ctx: Context) : SharedPreferences.OnSharedPre
             .roundToInt().coerceAtLeast(0)
 
         landscape = bounds.width() > bounds.height()
-        view.configure(bounds.width().toFloat(), baseH, camera)
+        val compactW = prefs.getInt(Prefs.WIDTH, Prefs.DEFAULT_WIDTH) * density
+        view.configure(bounds.width().toFloat(), baseH, camera, compactW)
         applyVisibility(IslandHub.current())
         if (attached) wm.updateViewLayout(view, lp)
     }

@@ -50,6 +50,7 @@ class IslandView(context: Context, private val controller: IslandController) : V
     private var screenW = dp(400f)
     private var baseH = dp(34f)
     private var camera = dp(12f)
+    private var compactWidth = dp(150f)
 
     private var content: Live? = null
     var expanded = false
@@ -112,8 +113,9 @@ class IslandView(context: Context, private val controller: IslandController) : V
 
     // ---------------------------------------------------------------- estado
 
-    fun configure(screenW: Float, baseH: Float, camera: Float) {
+    fun configure(screenW: Float, baseH: Float, camera: Float, compactWidth: Float) {
         this.screenW = screenW
+        this.compactWidth = compactWidth
         this.baseH = baseH
         this.camera = camera
         sizeAnim?.cancel()
@@ -161,13 +163,13 @@ class IslandView(context: Context, private val controller: IslandController) : V
         if (expanded && !keepOpen) postDelayed(autoCollapse, 9000L)
     }
 
-    private fun gapHalf() = camera / 2f + dp(10f)
+    private fun gapHalf() = camera / 2f + dp(6f)
 
     private fun liveExpandedHeight(c: ChronoLive) = baseH + if (c.actions.isNotEmpty()) dp(118f) else dp(70f)
 
     private fun target(): Pair<Float, Float> {
         val full = screenW - dp(20f)
-        val compactW = min(full, max(dp(200f), camera + dp(150f)))
+        val compactW = min(full, max(compactWidth, camera + dp(70f)))
         return when (val c = content) {
             null -> baseH to baseH
             is NotifLive -> full to baseH + dp(70f)
@@ -364,8 +366,8 @@ class IslandView(context: Context, private val controller: IslandController) : V
             drawIcon(canvas, c.icon, c.iconIsAvatar, dp(9f), cy - s / 2f, s)
         }
         val txt = chronoText(c) ?: c.title
-        val maxW = w / 2f - gapHalf() - dp(16f)
-        label(canvas, txt, w - dp(16f), cy, 16f, Palette.WHITE, doto, maxW, ALIGN_RIGHT)
+        val maxW = w / 2f - gapHalf() - dp(12f)
+        label(canvas, txt, w - dp(12f), cy, 15f, Palette.WHITE, doto, maxW, ALIGN_RIGHT, shrink = true)
     }
 
     private fun drawLiveExpanded(canvas: Canvas, c: ChronoLive, w: Float) {
@@ -450,7 +452,9 @@ class IslandView(context: Context, private val controller: IslandController) : V
         val low = c.level <= 20
         drawBolt(canvas, dp(19f), cy, dp(8f), if (low) Palette.RED else Palette.WHITE)
         val lit = ((c.level + 19) / 20).coerceIn(0, 5)
-        for (i in 0 until 5) {
+        // Los puntos de batería solo caben si la isla es ancha.
+        val side = w / 2f - gapHalf()
+        for (i in 0 until (if (side >= dp(68f)) 5 else 0)) {
             dot.color = when {
                 i >= lit -> Palette.DIM
                 low -> Palette.RED
@@ -458,8 +462,8 @@ class IslandView(context: Context, private val controller: IslandController) : V
             }
             canvas.drawCircle(dp(34f) + i * dp(7f), cy, dp(2f), dot)
         }
-        val maxW = w / 2f - gapHalf() - dp(16f)
-        label(canvas, "${c.level}%", w - dp(16f), cy, 16f, if (low) Palette.RED else Palette.WHITE, doto, maxW, ALIGN_RIGHT)
+        val maxW = w / 2f - gapHalf() - dp(12f)
+        label(canvas, "${c.level}%", w - dp(12f), cy, 15f, if (low) Palette.RED else Palette.WHITE, doto, maxW, ALIGN_RIGHT, shrink = true)
     }
 
     // ---------------------------------------------------------------- piezas
@@ -620,13 +624,21 @@ class IslandView(context: Context, private val controller: IslandController) : V
     /** Dibuja texto centrado verticalmente en [cy]. Devuelve el ancho dibujado. */
     private fun label(
         canvas: Canvas, s: CharSequence?, x: Float, cy: Float, size: Float,
-        color: Int, tf: Typeface, maxW: Float, align: Int = ALIGN_LEFT,
+        color: Int, tf: Typeface, maxW: Float, align: Int = ALIGN_LEFT, shrink: Boolean = false,
     ): Float {
         if (s.isNullOrEmpty() || maxW <= 0f) return 0f
         tp.textSize = sp(size)
         tp.typeface = tf
         tp.color = color
         tp.textAlign = Paint.Align.LEFT
+        if (shrink) {
+            // Antes de cortar con «…», prueba a hacer el texto algo más pequeño.
+            var sz = size
+            while (sz > 10f && tp.measureText(s, 0, s.length) > maxW) {
+                sz -= 1f
+                tp.textSize = sp(sz)
+            }
+        }
         val t = TextUtils.ellipsize(s, tp, maxW, TextUtils.TruncateAt.END).toString()
         val tw = tp.measureText(t)
         val baseline = cy - (tp.descent() + tp.ascent()) / 2f

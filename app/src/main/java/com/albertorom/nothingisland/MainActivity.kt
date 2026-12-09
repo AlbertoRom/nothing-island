@@ -104,6 +104,7 @@ class MainActivity : Activity() {
         )
         root.addView(slider("Horizontal", Prefs.OFFSET_X, -40, 40, 0))
         root.addView(slider("Vertical", Prefs.OFFSET_Y, -30, 30, 0))
+        root.addView(slider("Anchura", Prefs.WIDTH, 100, 240, Prefs.DEFAULT_WIDTH))
         root.addView(slider("Altura", Prefs.HEIGHT, 24, 48, Prefs.DEFAULT_HEIGHT))
 
         root.addView(pillButton("Probar la isla", true) { test() }, wrap(top = 28))
