@@ -45,6 +45,7 @@ class IslandAccessibilityService : AccessibilityService() {
         }
         controller = c
         IslandHub.controller = c
+        HeadsUp.sync(this)
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_POWER_CONNECTED)
@@ -99,6 +100,7 @@ class IslandAccessibilityService : AccessibilityService() {
         }
         val c = controller ?: return
         if (IslandHub.controller === c) IslandHub.controller = null
+        HeadsUp.restore(this)
         c.detach()
         controller = null
     }

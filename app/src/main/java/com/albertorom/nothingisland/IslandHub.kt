@@ -25,6 +25,7 @@ object IslandHub {
     private val ongoing = LinkedHashMap<String, ChronoLive>()
     private var media: MediaLive? = null
     private var transient: Live? = null
+    private var preview: Live? = null
     private val clearTransient = Runnable {
         transient = null
         refresh()
@@ -62,6 +63,12 @@ object IslandHub {
         refresh()
     }
 
+    /** Vista previa fija mientras se ajusta la posición. */
+    fun setPreview(live: Live?) {
+        preview = live
+        refresh()
+    }
+
     fun dismissTransient() {
         handler.removeCallbacks(clearTransient)
         if (transient != null) {
@@ -73,6 +80,7 @@ object IslandHub {
     fun current(): Live? {
         val calls = ongoing.values.filter { it.isCall }
         return calls.lastOrNull { it.incoming }
+            ?: preview
             ?: transient
             ?: calls.lastOrNull()
             ?: ongoing.values.lastOrNull { !it.isCall }

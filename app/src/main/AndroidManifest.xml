@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Solo se concede por ADB; sirve para apagar los avisos emergentes del sistema -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Para poder leer el nombre de las apps que envían notificaciones -->
     <queries>
@@ -26,6 +31,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".CalibrateActivity"
+            android:exported="false" />
 
         <!-- Dibuja la isla. Una ventana de accesibilidad queda por encima de la
              barra de estado, así la isla se ve entera y se puede tocar. -->

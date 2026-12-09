@@ -13,6 +13,7 @@ object Prefs {
     const val OFFSET_Y = "offset_y"
     const val HEIGHT = "height"
     const val WIDTH = "width"
+    const val HIDE_HEADS_UP = "hide_heads_up"
 
     const val DEFAULT_HEIGHT = 34
     const val DEFAULT_WIDTH = 150

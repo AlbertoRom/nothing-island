@@ -2,6 +2,8 @@ package com.albertorom.nothingisland
 
 import android.app.Activity
 import android.app.NotificationManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
@@ -19,7 +21,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -33,6 +34,8 @@ class MainActivity : Activity() {
     private lateinit var a11yRow: PermRow
     private lateinit var listenerRow: PermRow
     private lateinit var restrictedBox: View
+    private lateinit var headsUpSwitch: Switch
+    private lateinit var adbBox: View
     private val density by lazy { resources.displayMetrics.density }
     private fun dp(v: Int) = (v * density).roundToInt()
 
@@ -95,17 +98,64 @@ class MainActivity : Activity() {
         root.addView(switchRow("Carga de batería", Prefs.SHOW_CHARGING))
         root.addView(switchRow("Llamadas y temporizadores", Prefs.SHOW_CALLS))
 
-        root.addView(header("Posición"))
+        root.addView(header("Avisos del sistema"))
+        headsUpSwitch = switchRow("Ocultar avisos emergentes del sistema", Prefs.HIDE_HEADS_UP, false) { on ->
+            if (on && !HeadsUp.hasPermission(this)) {
+                Toast.makeText(this, "Falta dar el permiso por ADB (mira abajo)", Toast.LENGTH_LONG).show()
+            }
+            HeadsUp.sync(this)
+        }
+        root.addView(headsUpSwitch)
         root.addView(
             text(
-                "La isla se centra sola en la cámara. Si la ves algo desplazada, ajústala aquí.",
+                "Así solo verás la notificación en la isla. También quita el aviso de llamada " +
+                    "con el móvil desbloqueado (la isla te deja responder igual). Al apagar la isla vuelven.",
                 13f, Palette.GRAY, Typeface.DEFAULT
             )
         )
-        root.addView(slider("Horizontal", Prefs.OFFSET_X, -40, 40, 0))
-        root.addView(slider("Vertical", Prefs.OFFSET_Y, -30, 30, 0))
-        root.addView(slider("Anchura", Prefs.WIDTH, 100, 240, Prefs.DEFAULT_WIDTH))
-        root.addView(slider("Altura", Prefs.HEIGHT, 24, 48, Prefs.DEFAULT_HEIGHT))
+        adbBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(10), 0, 0)
+            addView(
+                text(
+                    "Necesita un permiso especial que se da una sola vez desde el ordenador, " +
+                        "con el móvil conectado por USB y la depuración USB activada:",
+                    13f, Palette.GRAY, Typeface.DEFAULT
+                )
+            )
+            addView(
+                text(HeadsUp.adbCommand(this@MainActivity), 12f, Color.WHITE, Typeface.MONOSPACE).apply {
+                    setTextIsSelectable(true)
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(10).toFloat()
+                        setColor(Palette.DARK)
+                    }
+                    setPadding(dp(12), dp(10), dp(12), dp(10))
+                },
+                margins(top = 8)
+            )
+            addView(pillButton("Copiar comando", false) { copyAdb() }, wrap(top = 10))
+        }
+        root.addView(adbBox)
+
+        root.addView(header("Posición"))
+        root.addView(
+            text(
+                "La isla se centra sola en la cámara. Si la ves algo desplazada o tapa los iconos, " +
+                    "ajústala sobre fondo blanco.",
+                13f, Palette.GRAY, Typeface.DEFAULT
+            )
+        )
+        root.addView(
+            pillButton("Ajustar la isla", false) {
+                if (IslandHub.controller == null) {
+                    Toast.makeText(this, "Activa primero el permiso de accesibilidad", Toast.LENGTH_LONG).show()
+                } else {
+                    startActivity(Intent(this, CalibrateActivity::class.java))
+                }
+            },
+            wrap(top = 12)
+        )
 
         root.addView(pillButton("Probar la isla", true) { test() }, wrap(top = 28))
 
@@ -131,6 +181,8 @@ class MainActivity : Activity() {
         setRow(a11yRow, a11y)
         setRow(listenerRow, listener)
         restrictedBox.visibility = if (a11y && listener) View.GONE else View.VISIBLE
+        adbBox.visibility = if (HeadsUp.hasPermission(this)) View.GONE else View.VISIBLE
+        HeadsUp.sync(this)
     }
 
     private fun setRow(row: PermRow, ok: Boolean) {
@@ -259,57 +311,27 @@ class MainActivity : Activity() {
         return PermRow(status, btn)
     }
 
-    @Suppress("DEPRECATION")
-    private fun switchRow(label: String, key: String): View = Switch(this).apply {
+    private fun copyAdb() {
+        val cm = getSystemService(ClipboardManager::class.java)
+        cm.setPrimaryClip(ClipData.newPlainText("adb", HeadsUp.adbCommand(this)))
+        Toast.makeText(this, "Comando copiado", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun switchRow(
+        label: String, key: String, def: Boolean = true, onChange: ((Boolean) -> Unit)? = null,
+    ): Switch = Switch(this).apply {
         text = label
         textSize = 16f
         setTextColor(Color.WHITE)
-        isChecked = prefs.getBoolean(key, true)
+        isChecked = prefs.getBoolean(key, def)
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
         thumbTintList = ColorStateList(states, intArrayOf(Color.WHITE, 0xFF8A8A8A.toInt()))
         trackTintList = ColorStateList(states, intArrayOf(Palette.RED, 0xFF3A3A3A.toInt()))
         setPadding(0, dp(10), 0, dp(10))
-        setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean(key, on).apply() }
-    }
-
-    private fun slider(label: String, key: String, lo: Int, hi: Int, def: Int): View {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(10), 0, dp(4))
+        setOnCheckedChangeListener { _, on ->
+            prefs.edit().putBoolean(key, on).apply()
+            onChange?.invoke(on)
         }
-        val title = text("", 15f, Color.WHITE, Typeface.DEFAULT)
-        fun show(v: Int) {
-            val sign = if (lo < 0 && v > 0) "+" else ""
-            title.text = "$label   $sign$v dp"
-        }
-        val start = prefs.getInt(key, def).coerceIn(lo, hi)
-        show(start)
-        val sb = SeekBar(this).apply {
-            max = hi - lo
-            progress = start - lo
-            progressTintList = ColorStateList.valueOf(Palette.RED)
-            thumbTintList = ColorStateList.valueOf(Color.WHITE)
-            progressBackgroundTintList = ColorStateList.valueOf(0xFF3A3A3A.toInt())
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
-                    val v = p + lo
-                    show(v)
-                    if (fromUser) {
-                        prefs.edit().putInt(key, v).apply()
-                        // Enseña la isla mientras ajustas para ver dónde queda.
-                        if (IslandHub.controller != null) {
-                            IslandHub.showTransient(ChargingLive(IslandAccessibilityService.batteryLevel(this@MainActivity)), 2500L)
-                        }
-                    }
-                }
-
-                override fun onStartTrackingTouch(s: SeekBar?) = Unit
-                override fun onStopTrackingTouch(s: SeekBar?) = Unit
-            })
-        }
-        box.addView(title)
-        box.addView(sb)
-        return box
     }
 
     private fun margins(top: Int) = LinearLayout.LayoutParams(
