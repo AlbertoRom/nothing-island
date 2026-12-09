@@ -68,11 +68,7 @@ class IslandController(private val ctx: Context) : SharedPreferences.OnSharedPre
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
         when (key) {
             Prefs.OFFSET_X, Prefs.OFFSET_Y, Prefs.HEIGHT, Prefs.WIDTH, Prefs.EXPANDED_WIDTH -> reposition()
-            Prefs.ENABLED -> {
-                IslandHub.refresh()
-                HeadsUp.sync(ctx)
-            }
-            Prefs.HIDE_HEADS_UP -> HeadsUp.sync(ctx)
+            Prefs.ENABLED -> IslandHub.refresh()
         }
     }
 
