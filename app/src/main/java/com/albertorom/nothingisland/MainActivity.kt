@@ -156,7 +156,7 @@ class MainActivity : Activity() {
     private fun openA11ySettings() {
         val cn = ComponentName(this, IslandAccessibilityService::class.java)
         if (Build.VERSION.SDK_INT >= 31) {
-            val detail = Intent(Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS)
+            val detail = Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
                 .putExtra(Intent.EXTRA_COMPONENT_NAME, cn.flattenToString())
             if (tryStart(detail)) return
         }
